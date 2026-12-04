@@ -17,17 +17,17 @@
 ```json
 {
   "version": 2,
-  "hidden": ["github-radar"],
-  "groups": [{ "id": "g-daily", "name": "Daily" }],
-  "sections": ["g-daily", "__ungrouped__"],
+  "hidden": ["panel-beta"],
+  "groups": [{ "id": "g-example", "name": "Example" }],
+  "sections": ["g-example", "__ungrouped__"],
   "collapsed": [],
-  "placement": { "ai-daily": "g-daily" },
-  "order": ["ai-daily", "stock-shadow", "schedules"]
+  "placement": { "panel-alpha": "g-example" },
+  "order": ["panel-alpha", "panel-beta"]
 }
 ```
 
 - `sections` 决定分组块的先后，`__ungrouped__` 是隐含的「未分组」块，永远存在；
-- `collapsed` 是收起的文件夹 id；收起只是把成员行藏起来，不改变显隐勾选；
+- `collapsed` 保存收起的文件夹 ID。收起时 CSS 隐藏成员行，同时保留成员的 pin 状态，即便收起分组，成员仍留在原来的固定列表。
 - `order` 是块内的先后；块内按 `order` 里的下标排，未出现的面板按插件声明顺序排在后面；
 - v1（只有 `hidden`）会被自动规范化升级。
 
@@ -35,15 +35,19 @@
 
 侧栏的 pin 集合不是服务，只通过 `sidebar.panellist.actions` 的 `onPinnedChange` 属性发给菜单里的注册项——而对话框必须在 More 从未打开时就把行藏好。所以启动路径是：读 sidebar 自己的 slot 注册，调用它的 `inject()` 拿到同一个 `setPinned`。
 
-侧栏的注册可能晚于本插件，所以：`apply` 里立即尝试一次 → 按帧重试（最多 30 帧）→ `sidebar` / `sidebar.panellist` 的 slot 变化各触发一次重试。
+启动时和侧栏挂载变化后会重新获取 pin 回调。初次获取失败时会短暂重试，More 菜单提供备用回调。成员标记写在侧栏行上，兼容直接按钮和 `div.panelEntry` 包裹层。
 
 排序则反过来：把算好的 `order` 写回各插件注册时的 options 对象，再注册并立刻 dispose 一个临时行，让 slot 注册表发一次变更、sidebar 重新排序；两次操作在同一个任务里，React 不会画出那一行。
 
 ## 顺序的稳定基线
 
-插件注册时声明的 `order` 会被本插件覆盖，所以「插件原本想放哪」必须记住：每个面板第一次出现时把它的声明值存进 `baseline`，保存的 `order` 里没有的面板按这个基线排在块尾。否则每次重算都会把当前顺序当输入，顺序会自己漂移。
+按当前注册项对象保存声明的 `order`。配置里尚无顺序记录的面板按声明值排在块尾，暂时卸载的面板仍保留已保存的顺序。恢复默认布局或卸载管理器时，会恢复改写过的声明值。
 
-## 已验证
+## 离线验证
+
+在源码目录运行 `node --test test/config.test.mjs test/sidebar.test.mjs`。测试使用临时配置和模拟侧栏。
+
+## 先前公开版本的桌面验证
 
 - 隐藏/显示、全部显示、重载后保持；
 - 建分组、改名（聚焦即全选）、把面板移进/移出分组、行上下移跨越分组边界；

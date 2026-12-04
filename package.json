@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-sidebar-manager",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Sidebar manager for the DSH Web GUI: hide the rows you do not use, reorder them, and group them into folders. 侧栏入口管理器：隐藏、排序、分组成文件夹。",
   "license": "MIT",
   "author": "Yee",
