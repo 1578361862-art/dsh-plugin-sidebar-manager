@@ -18,6 +18,7 @@
  * @module dsh-plugin-sidebar-manager
  */
 
+import { randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -152,19 +153,16 @@ export function writeConfig(value, path = configPath()) {
   const next = normalizeConfig(value)
   mkdirSync(dirname(path), { recursive: true })
   const text = `${JSON.stringify({ ...next, updatedAt: new Date().toISOString() }, null, 2)}\n`
-  const temp = `${path}.tmp-${process.pid}-${Date.now()}`
-  writeFileSync(temp, text)
+  const temp = `${path}.tmp-${randomUUID()}`
   try {
+    writeFileSync(temp, text, { flag: 'wx', mode: 0o600 })
     renameSync(temp, path)
-  } catch {
-    // Windows cannot rename over an existing file; the complete temp file is
-    // already on disk, so removing the old one first loses nothing.
+  } finally {
     try {
-      unlinkSync(path)
+      unlinkSync(temp)
     } catch {
-      // absent is fine
+      // Successful replacement already moved the temporary file.
     }
-    renameSync(temp, path)
   }
   return next
 }
@@ -209,9 +207,13 @@ function readBody(req) {
 
 /** Parse a JSON body, reporting a client-side mistake as a 400. @param req - request. @returns the parsed body. */
 async function readJsonBody(req) {
-  const text = (await readBody(req)) || '{}'
+  const text = await readBody(req)
   try {
-    return JSON.parse(text)
+    const value = JSON.parse(text)
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+      throw new Error('layout must be a JSON object')
+    }
+    return value
   } catch (error) {
     const bad = new Error(`the request body is not JSON: ${error?.message ?? error}`)
     bad.statusCode = 400
@@ -237,6 +239,11 @@ export function apply(ctx) {
       if (route === '/config' && (req.method === 'PUT' || req.method === 'POST')) {
         if (!isLoopback(req)) {
           sendJson(res, 403, { error: 'config writes are accepted from loopback clients only' })
+          return
+        }
+        const type = req.headers?.['content-type']?.split(';', 1)[0].trim().toLowerCase()
+        if (type !== 'application/json') {
+          sendJson(res, 415, { error: 'layout writes require application/json' })
           return
         }
         const patch = await readJsonBody(req)

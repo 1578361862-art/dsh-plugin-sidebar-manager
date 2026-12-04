@@ -7,6 +7,12 @@
  * this plugin only drives the sidebar's own pin list, and it persists the layout
  * through the Host half (`/sidebar-manager/config`).
  *
+ * Fold is not hide: the shell has one visible state for a panel row (pinned) and
+ * lists every unpinned row under More, so unpinning a folded member would move it
+ * into that menu instead of making it disappear. Folding therefore only marks the
+ * member rows `data-sm-folded` and lets CSS hide them, leaving the pin list —
+ * and the More menu — for explicitly hidden rows alone.
+ *
  * Ordering: the sidebar sorts its rows by the `order` option each plugin passed
  * to `slots.register`. There is no public API to change it, but the option
  * objects are plain and unfrozen, so the plugin writes the computed order back
@@ -15,9 +21,11 @@
  * DOM never sees the scratch row. Those writes are page state: a plugin reload
  * restores its declared order, so every boot replays the saved layout.
  *
- * Groups: the shell has no section concept, so group captions are painted, not
- * owned — the first visible row of a named group gets a `data-sm-caption`
- * attribute and CSS draws the label above it. Rows themselves stay untouched;
+ * Groups: the shell has no section concept, so each group is a synthetic panel
+ * row this plugin registers (`sm-group:<gid>`), and its members are marked
+ * `data-sm-nested` so CSS can step them in under the folder — or
+ * `data-sm-folded` while the folder is closed. The marks go on the row's
+ * wrapper, never inside the row:
  * React keeps its own children, and the plugin never inserts nodes into them.
  *
  * Hand-written bundle: the module system registers the factory below, and every
@@ -90,6 +98,7 @@ window.__ModuleLoader__.load({
 .sm-row{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:10px}
 .sm-row:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.045))}
 .sm-row[data-sm-visible="false"] .sm-label{color:var(--dsw-alias-label-tertiary,#8a8a8a)}
+.sm-row[data-sm-folded="true"]{opacity:.55}
 .sm-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sm-select{flex:none;height:26px;max-width:118px;border-radius:7px;border:1px solid var(--dsw-alias-border-l2,rgba(0,0,0,.12));background:var(--dsw-alias-bg-layer-2,#fff);color:inherit;font:inherit;font-size:12px;padding:0 4px}
 .sm-icon{flex:none;width:24px;height:24px;border:none;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,#6b6b6b);cursor:pointer;font-size:12px;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0}
@@ -102,23 +111,37 @@ window.__ModuleLoader__.load({
 .sm-add{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;box-sizing:border-box;margin-top:12px;height:34px;border-radius:10px;border:1px dashed var(--dsw-alias-border-l2,rgba(0,0,0,.18));background:transparent;color:var(--dsw-alias-label-secondary,#6b6b6b);font:inherit;font-size:13px;cursor:pointer}
 .sm-add:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.045))}
 .sm-empty{padding:24px 8px;text-align:center;color:var(--dsw-alias-label-secondary,#6b6b6b)}
-.sm-foot{display:flex;align-items:center;gap:8px;padding:10px 16px 14px;border-top:1px solid var(--dsw-alias-border-l1,rgba(0,0,0,.06))}
-.sm-status{flex:1;min-width:0;font-size:12px;color:var(--dsw-alias-label-secondary,#6b6b6b);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sm-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px 14px;border-top:1px solid var(--dsw-alias-border-l1,rgba(0,0,0,.06))}
+.sm-status{flex:1;min-width:70px;font-size:12px;color:var(--dsw-alias-label-secondary,#6b6b6b);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sm-btn{height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2,rgba(0,0,0,.12));background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
 .sm-btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05))}
 .sm-btn:disabled{opacity:.45;cursor:default}
 .sm-primary{border-color:transparent;background:var(--dsw-alias-button-primary-fill,#1f1f1f);color:var(--dsw-alias-label-primary-inverted,#fff)}
 .sm-primary:hover:not(:disabled){background:var(--dsw-alias-button-primary-hover,#333)}
 /* Folder rows: one per group, drawn as a native row whose glyph toggles it.
-   Members indent under an open folder; the hit layer owns the row's click. */
-nav > button[data-sm-folder]{position:relative}
-nav > button[data-sm-folder] > span:nth-child(2){font-weight:600}
+   The shell wraps every row in an entry div, so the marks land on that wrapper
+   (a direct child of nav) and the hit layer owns the row's click. */
+nav > [data-sm-folder]{position:relative}
+nav [data-sm-folder] button > span:last-child{font-weight:600}
 /* The sidebar paints any row carrying aria-expanded as an open menu; a folder
    row is not that, so its resting fill stays transparent and hover is restored. */
+nav > [data-sm-folder] button[aria-expanded]{background-color:transparent}
 nav > button[data-sm-folder][aria-expanded]{background-color:transparent}
-@media (hover:hover){nav > button[data-sm-folder][aria-expanded]:hover{background-color:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05))}}
-nav > button[data-sm-nested]{padding-left:30px}
+@media (hover:hover){nav > [data-sm-folder] button[aria-expanded]:hover{background-color:transparent}}
+/* A member row steps in under its folder with its right edge unchanged. No
+   rail or guide line is drawn: the indent alone carries the nesting. */
+nav > [data-sm-nested]{margin-left:18px}
+/* A folded group hides its members without touching the shell's pin list:
+   "unpinned" means "listed under More", so folding must stay a CSS mark or every
+   closed member would surface in that menu instead of disappearing. The row stays
+   mounted, so unfolding is instant and no plugin state is touched. */
+nav > [data-sm-folded]{display:none}
 .sm-folder-hit{position:absolute;inset:0;z-index:1;cursor:pointer}
+/* A folder row cannot be unpinned: its synthetic panel is the group itself, and
+   dropping it would take the members out of the sidebar with no way back from
+   the row. The plugin owns folder rows; the manager dialog is where they die. */
+nav > [data-sm-folder] > button + button{display:none}
+.sm-chevron-slot{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px}
 .sm-chevron{display:inline-flex;align-items:center;justify-content:center;width:10px;height:10px;color:var(--dsw-alias-label-secondary,#6b6b6b);transform:rotate(90deg);transition:transform .12s ease}
 .sm-chevron[data-open="false"]{transform:rotate(0deg)}
 .sm-sec-toggle{width:22px;height:22px;margin-left:-2px}
@@ -135,6 +158,7 @@ nav > button[data-sm-nested]{padding-left:30px}
       tag.dataset.pluginCss = STYLE_TAG
       tag.textContent = CSS
       document.head.appendChild(tag)
+      return () => tag.remove()
     }
 
     // ---------------------------------------------------------------------
@@ -153,9 +177,14 @@ nav > button[data-sm-nested]{padding-left:30px}
         showAll: 'Show all',
         done: 'Done',
         saving: 'Saving…',
+        loading: 'Loading layout…',
+        loadError: (error) => `Could not load the layout: ${error}`,
+        retry: 'Retry',
+        reset: 'Reset layout',
+        confirmReset: 'Restore the default sidebar layout? This removes custom groups and order.',
         savedError: (error) => `Save failed: ${error}`,
         hint: 'Hides rows only — plugins stay loaded',
-        hintStale: 'Hidden rows apply only after the next reload',
+        hintStale: 'Visibility controls are waiting for the sidebar',
         moveUp: 'Move up',
         moveDown: 'Move down',
         moveSectionUp: 'Move group up',
@@ -180,9 +209,14 @@ nav > button[data-sm-nested]{padding-left:30px}
         showAll: '全部显示',
         done: '完成',
         saving: '保存中…',
+        loading: '正在读取布局…',
+        loadError: (error) => `布局读取失败：${error}`,
+        retry: '重试',
+        reset: '恢复默认布局',
+        confirmReset: '恢复默认侧栏布局？这会移除自定义分组和排序。',
         savedError: (error) => `保存失败：${error}`,
         hint: '只隐藏侧栏的行，不卸载插件',
-        hintStale: '本次启动未能接管隐藏，重载页面后生效',
+        hintStale: '等待侧栏挂载后应用显隐设置',
         moveUp: '上移',
         moveDown: '下移',
         moveSectionUp: '分组上移',
@@ -283,8 +317,10 @@ nav > button[data-sm-nested]{padding-left:30px}
     }
 
     /**
-     * Rows in sidebar order: each group contributes its folder row, then its
-     * members only while the folder is open. `panels` never contains folder ids.
+     * Rows in sidebar order: each group contributes its folder row, then all of
+     * its members. A member of a closed folder is still a row — `folded` marks
+     * it, and the shell keeps drawing it in order while CSS hides it — so folding
+     * never touches the pin list. `panels` never contains folder ids.
      */
     function sequence(config, panels) {
       const rank = new Map(config.order.map((id, index) => [id, index]))
@@ -305,9 +341,9 @@ nav > button[data-sm-nested]{padding-left:30px}
           for (const id of members) push({ id, section, nested: false, folder: false })
           continue
         }
-        push({ id: folderIdOf(section), section, nested: false, folder: true })
-        if (collapsed.has(section)) continue
-        for (const id of members) push({ id, section, nested: true, folder: false })
+        push({ id: folderIdOf(section), section, nested: false, folder: true, folded: false })
+        const folded = collapsed.has(section)
+        for (const id of members) push({ id, section, nested: true, folder: false, folded })
       }
       for (const id of panels) push({ id, section: sectionOf(config, id), nested: false, folder: false })
       return out
@@ -328,7 +364,7 @@ nav > button[data-sm-nested]{padding-left:30px}
           if (row.section !== sectionId) continue
           const panel = byId.get(row.id)
           if (panel === undefined) continue
-          sectionRows.push({ id: row.id, label: panel.label, hidden: hidden.has(row.id) })
+          sectionRows.push({ id: row.id, label: panel.label, hidden: hidden.has(row.id), folded: row.folded === true })
         }
         const group = groupById.get(sectionId)
         sections.push({
@@ -377,22 +413,20 @@ nav > button[data-sm-nested]{padding-left:30px}
       /** Whether the boot-time pin setter was found; the dialog says so when not. */
       liveAtBoot: false,
       saving: false,
+      loaded: false,
       error: null,
     })
 
-    /** Set by the sidebar's own slot registration, then kept for the page's lifetime. */
     let setPinned
-    /**
-     * The order each panel declared the first time this page saw it. The live
-     * `order` values are rewritten below, so they can no longer answer "where
-     * would this plugin put its row by itself" — and that answer is the stable
-     * fallback for a panel the saved layout has never seen.
-     */
-    const baseline = new Map()
+    let applyingPins = false
+    // Key by registration options: the same panel ID can return with a new
+    // declared order after its plugin is reloaded.
+    const managedOrders = new Map()
     let applying = false
     let syncing = false
     let reconciling = false
     let saveTimer
+    let saveQueue = Promise.resolve()
 
     function useStore() {
       const [, bump] = React.useReducer((count) => count + 1, 0)
@@ -430,8 +464,9 @@ nav > button[data-sm-nested]{padding-left:30px}
         const id = options.id
         if (typeof id !== 'string' || id === '' || id === FIXED_PANEL) continue
         if (id.startsWith(FOLDER_PREFIX)) continue
-        if (!baseline.has(id)) baseline.set(id, typeof options.order === 'number' ? options.order : 0)
-        rows.push({ id, order: baseline.get(id), label: labelOf(options) })
+        const managed = managedOrders.get(options)
+        const original = managed && managed.applied === options.order ? managed.original : options.order
+        rows.push({ id, order: typeof original === 'number' ? original : 0, label: labelOf(options) })
       }
       return rows.sort((a, b) => a.order - b.order)
     }
@@ -442,7 +477,7 @@ nav > button[data-sm-nested]{padding-left:30px}
      * before the More menu is ever opened, so the boot path reads the sidebar's
      * own slot registration instead. Both routes call the same function.
      */
-    function resolvePinSetter(ctx) {
+    function resolveSidebar(ctx) {
       try {
         for (const entry of ctx.slots.entriesOfSlot('sidebar')) {
           const inject = entry?.options?.inject ?? entry?.inject
@@ -458,7 +493,7 @@ nav > button[data-sm-nested]{padding-left:30px}
             }
           }
           if (injected !== null && typeof injected === 'object' && typeof injected.setPinned === 'function') {
-            return injected.setPinned
+            return injected
           }
         }
       } catch {
@@ -467,31 +502,54 @@ nav > button[data-sm-nested]{padding-left:30px}
       return undefined
     }
 
-    /** Panels that must not draw a row: explicitly hidden, or inside a closed folder. */
+    /**
+     * Panels the shell must drop from its own list: only the explicitly hidden
+     * ones. A folded group is a visual collapse, not a hide — adding its members
+     * here would unpin them, and the shell draws every unpinned row under More.
+     */
     function hiddenPanels() {
-      const config = normalizeConfig(store.get().config)
-      const hidden = new Set(config.hidden)
-      const closed = new Set(config.collapsed)
-      for (const panel of store.get().panels) {
-        const section = sectionOf(config, panel.id)
-        if (section !== UNGROUPED && closed.has(section)) hidden.add(panel.id)
-      }
-      return hidden
+      return new Set(store.get().config.hidden)
     }
 
-    /** Reconcile the sidebar's pin list with the saved layout. */
+    /**
+     * Reconcile the sidebar's pin list with the saved layout. Only explicit
+     * hides unpin: folded members stay pinned so the shell keeps their rows and
+     * CSS hides them, which is what keeps them out of the More menu.
+     */
     function applyVisibility() {
+      if (!store.get().loaded || typeof setPinned !== 'function') return
       const hidden = hiddenPanels()
-      const pin = typeof setPinned === 'function' ? setPinned : store.get().rowPins
-      if (typeof pin !== 'function') return
-      for (const panel of store.get().panels) {
-        if (panel.id === FIXED_PANEL) continue
-        try {
-          pin(panel.id, !hidden.has(panel.id))
-        } catch {
-          // A panel id the sidebar no longer knows: nothing to hide.
+      const ids = [...store.get().panels.map(({ id }) => id), ...[...folderRows.keys()].map(folderIdOf)]
+      applyingPins = true
+      try {
+        for (const id of ids) {
+          try { setPinned(id, !hidden.has(id)) } catch { /* the shell is remounting */ }
         }
+      } finally {
+        applyingPins = false
       }
+    }
+
+    /** Keep manager visibility in sync with native pin/unpin actions when exposed. */
+    function followPins(pinStore) {
+      if (typeof pinStore?.getSnapshot !== 'function' || typeof pinStore.subscribe !== 'function') return
+      let previous = new Set(pinStore.getSnapshot())
+      return pinStore.subscribe(() => {
+        const next = new Set(pinStore.getSnapshot())
+        const { loaded, panels } = store.get()
+        const changed = panels.filter(({ id }) => previous.has(id) !== next.has(id))
+        previous = next
+        if (applyingPins || !loaded) return
+        if (changed.length > 0) commit((config) => {
+          const hidden = new Set(config.hidden)
+          for (const { id } of changed) {
+            if (next.has(id)) hidden.add(id)
+            else hidden.delete(id)
+          }
+          config.hidden = [...hidden]
+        })
+        else if ([...folderRows.keys()].some((id) => next.has(folderIdOf(id)))) applyVisibility()
+      })
     }
 
     /**
@@ -516,46 +574,52 @@ nav > button[data-sm-nested]{padding-left:30px}
       }
     }
 
-    /**
-     * Write the computed order onto the live registration options and ask for
-     * one sync. The options are page state, not the plugin's own; every boot
-     * replays this before the user sees the list.
-     */
-    function applyOrder(ctx) {
-      if (ctx === undefined || applying) return
-      applying = true
-      let changed = false
+    function restoreOrder(options, managed) {
+      if (options.order !== managed.applied) return false
       try {
-        const config = normalizeConfig(store.get().config)
-        const panels = readPanels(ctx).map((panel) => panel.id)
-        const seq = sequence(config, panels)
-        const entries = new Map()
-        for (const entry of ctx.slots.entriesOfSlot('sidebar.panellist')) {
-          const id = entry?.options?.id
-          if (typeof id === 'string') entries.set(id, entry)
-        }
-        const fixed = entries.get(FIXED_PANEL)
-        if (fixed !== undefined && fixed.options.order !== 0) {
-          try {
-            fixed.options.order = 0
-            changed = true
-          } catch {
-            // frozen options: leave the built-in row where the shell put it
+        if (managed.hadOrder) options.order = managed.original
+        else delete options.order
+        return true
+      } catch {
+        return false
+      }
+    }
+
+    /** Use the current shell's options only when a layout needs custom order. */
+    function applyOrder(ctx, refreshLabel = false) {
+      if (ctx === undefined || applying || !store.get().loaded) return
+      applying = true
+      let changed = refreshLabel
+      try {
+        const config = store.get().config
+        const sequenceIds = sequence(config, readPanels(ctx).map(({ id }) => id)).map(({ id }) => id)
+        const order = new Map(sequenceIds.map((id, index) => [id, 10 + index * 10]))
+        const entries = ctx.slots.entriesOfSlot('sidebar.panellist')
+        const active = new Set(entries.map(({ options }) => options))
+        const custom = config.groups.length > 0 || config.order.length > 0
+        for (const [options, applied] of managedOrders) {
+          if (!custom || !active.has(options)) {
+            changed = restoreOrder(options, applied) || changed
+            managedOrders.delete(options)
           }
         }
-        seq.forEach((row, index) => {
-          const id = row.id
-          const entry = entries.get(id)
-          if (entry === undefined) return
-          const wanted = 10 + index * 10
-          if (entry.options.order === wanted) return
+        if (custom) for (const { options } of entries) {
+          const wanted = order.get(options.id)
+          if (wanted === undefined || options.order === wanted) continue
+          const existing = managedOrders.get(options)
+          const previous = existing && existing.applied === options.order
+            ? { ...existing, applied: wanted }
+            : { original: options.order, hadOrder: Object.hasOwn(options, 'order'), applied: wanted }
           try {
-            entry.options.order = wanted
+            options.order = wanted
+            managedOrders.set(options, previous)
             changed = true
           } catch {
-            // frozen options: leave this row where the plugin declared it
+            // A read-only registration keeps its declared order.
           }
-        })
+        }
+      } catch {
+        // The slot is temporarily unavailable while the shell remounts.
       } finally {
         applying = false
       }
@@ -570,81 +634,147 @@ nav > button[data-sm-nested]{padding-left:30px}
     let annotateFrame
     let navObserver
     let navResize
-    let navWait = 0
+    let watchedNav
+    let markedRows = new Map()
 
     function scheduleAnnotate() {
-      if (annotateFrame !== undefined) return
+      if (!runtime.current || annotateFrame !== undefined) return
       const run = () => {
         annotateFrame = undefined
-        annotate()
+        if (runtime.current) annotate()
       }
       annotateFrame = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(run) : setTimeout(run, 30)
     }
 
-    /** The panel navigation landmark, recognized by its row buttons. */
-    function navElement() {
-      if (typeof document === 'undefined') return null
-      for (const nav of document.querySelectorAll('nav')) {
-        if (nav.querySelector(':scope > button[aria-label]') !== null) return nav
-      }
-      return null
-    }
-
     /**
-     * Mark the real rows so CSS can draw folders and nesting. Rows are matched by
-     * position: the sidebar renders exactly the visible part of the same sequence
-     * computed here, and the More launcher is not a direct child.
+     * One row of the panel list: the button carrying the label, plus the element
+     * the shell wraps it in. Current builds render
+     * `<div class="panelEntry"><button …></div>`, older ones put the button
+     * directly under the nav, so both shapes are accepted.
      */
-    function annotate() {
-      const nav = navElement()
-      if (nav === null) {
-        // The shell mounts after the client tree boots, so the landmark can be
-        // missing for the first frames; keep looking instead of giving up.
-        if (navWait < 40) {
-          navWait += 1
-          setTimeout(scheduleAnnotate, 250)
-        }
-        return
+    function rowOf(element) {
+      if (element.tagName === 'BUTTON') {
+        return element.hasAttribute('aria-label') ? { holder: element, button: element } : null
       }
-      navWait = 0
-      watchNav()
-      const rows = [...nav.children].filter((element) => element.tagName === 'BUTTON' && element.hasAttribute('aria-label'))
-      const config = normalizeConfig(store.get().config)
-      const panels = store.get().panels.map((panel) => panel.id)
-      const hidden = hiddenPanels()
-      const visible = [
-        { id: FIXED_PANEL, folder: false, nested: false, section: undefined },
-        ...sequence(config, panels).filter((row) => !hidden.has(row.id)),
-      ]
-      rows.forEach((row, index) => {
-        row.removeAttribute('data-sm-folder')
-        row.removeAttribute('data-sm-nested')
-        row.removeAttribute('data-sm-group')
-        row.removeAttribute('aria-expanded')
-        const entry = visible[index]
-        if (entry === undefined) return
-        if (entry.folder) {
-          row.setAttribute('data-sm-folder', '1')
-          row.setAttribute('data-sm-group', entry.section)
-          row.setAttribute('aria-expanded', config.collapsed.includes(entry.section) ? 'false' : 'true')
-        } else if (entry.nested) {
-          row.setAttribute('data-sm-nested', '1')
-        }
-      })
+      const button = element.querySelector(':scope > button[aria-label]')
+      return button === null ? null : { holder: element, button }
     }
 
-    /** Follow the nav's children and width so captions survive re-renders and the rail. */
-    function watchNav() {
-      if (typeof MutationObserver !== 'function') return
-      const nav = navElement()
-      if (nav === null) return
-      if (navObserver !== undefined && navObserver.target === nav) return
-      if (navObserver !== undefined) navObserver.disconnect()
-      navObserver = new MutationObserver(() => scheduleAnnotate())
-      navObserver.target = nav
-      navObserver.observe(nav, { childList: true })
-      if (typeof ResizeObserver === 'function' && navResize === undefined) {
-        navResize = new ResizeObserver(() => scheduleAnnotate())
+    /** The rows a nav holds directly, More launcher included. */
+    function rowsOf(nav) {
+      const rows = []
+      for (const child of nav.children) {
+        const row = rowOf(child)
+        if (row !== null) rows.push(row)
+      }
+      return rows
+    }
+
+    function folderMarker(button) {
+      return button.querySelector('[data-sm-folder-id]')?.getAttribute('data-sm-folder-id')
+    }
+
+    /** Select the panel nav using its More launcher plus known sidebar rows. */
+    function navElement(labels) {
+      const candidates = [...document.querySelectorAll('nav')].filter((nav) => {
+        const rows = rowsOf(nav)
+        return rows.some(({ button }) => button.getAttribute('aria-haspopup') === 'menu')
+          && rows.some(({ button }) => folderMarker(button) || labels.has(button.getAttribute('aria-label')))
+      })
+      const shellNavs = candidates.filter((nav) => nav.closest('[data-slot="sidebar"]'))
+      const matches = shellNavs.length > 0 ? shellNavs : candidates
+      return matches.length === 1 ? matches[0] : null
+    }
+
+    function clearMarks() {
+      for (const [element, attrs] of markedRows) {
+        for (const [name, { previous, applied }] of attrs) {
+          if (element.getAttribute(name) !== applied) continue
+          if (previous === null) element.removeAttribute(name)
+          else element.setAttribute(name, previous)
+        }
+      }
+      markedRows.clear()
+    }
+
+    function mark(element, name, applied) {
+      let attrs = markedRows.get(element)
+      if (!attrs) markedRows.set(element, attrs = new Map())
+      if (!attrs.has(name)) attrs.set(name, { previous: element.getAttribute(name), applied })
+      element.setAttribute(name, applied)
+    }
+
+    /** Match folder rows by their glyph and member rows by a unique label. */
+    function annotate() {
+      const { config, panels: previous, loaded } = store.get()
+      const ctx = runtime.current.ctx
+      const panels = readPanels(ctx)
+      if (panels.length !== previous.length || panels.some(({ id, label, order }, index) =>
+        id !== previous[index].id || label !== previous[index].label || order !== previous[index].order)) {
+        store.set({ panels })
+      }
+      const labels = new Map()
+      for (const { id, label } of panels) labels.set(label, labels.has(label) ? null : id)
+      try {
+        const fixed = ctx.slots.entriesOfSlot('sidebar.panellist').find(({ options }) => options.id === FIXED_PANEL)
+        if (fixed) labels.set(labelOf(fixed.options), null)
+      } catch {
+        // The sidebar's entries may be between declarations.
+      }
+      const nav = navElement(labels)
+      watchNav(nav)
+      clearMarks()
+      if (nav === null || !loaded) return
+
+      const rows = rowsOf(nav).filter(({ button }) => button.getAttribute('aria-haspopup') !== 'menu')
+      const labelCounts = new Map()
+      const visibleGroups = new Set()
+      const groups = new Set(config.groups.map(({ id }) => id))
+      const collapsed = new Set(config.collapsed)
+      for (const { button } of rows) {
+        const group = folderMarker(button)
+        if (groups.has(group)) visibleGroups.add(group)
+        else {
+          const label = button.getAttribute('aria-label')
+          labelCounts.set(label, (labelCounts.get(label) ?? 0) + 1)
+        }
+      }
+      const hidden = hiddenPanels()
+      const wide = nav.getBoundingClientRect().width > 120
+      for (const { holder, button } of rows) {
+        const folder = folderMarker(button)
+        if (folder) {
+          if (visibleGroups.has(folder)) {
+            mark(holder, 'data-sm-folder', '1')
+            mark(holder, 'data-sm-group', folder)
+            mark(button, 'aria-expanded', collapsed.has(folder) ? 'false' : 'true')
+          }
+          continue
+        }
+        const label = button.getAttribute('aria-label')
+        const id = labelCounts.get(label) === 1 ? labels.get(label) : null
+        if (!id || hidden.has(id)) continue
+        const group = sectionOf(config, id)
+        if (!visibleGroups.has(group)) continue
+        if (collapsed.has(group)) mark(holder, 'data-sm-folded', '1')
+        else if (wide) mark(holder, 'data-sm-nested', '1')
+      }
+    }
+
+    /** Reattach both observers whenever the real panel nav changes. */
+    function watchNav(nav) {
+      if (watchedNav === nav) return
+      navObserver?.disconnect()
+      navResize?.disconnect()
+      navObserver = navResize = undefined
+      watchedNav = nav
+      if (!nav) return
+      if (typeof MutationObserver === 'function') {
+        navObserver = new MutationObserver(scheduleAnnotate)
+        navObserver.observe(nav, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-label', 'data-sm-folder-id'] })
+      }
+      if (typeof ResizeObserver === 'function') {
+        navResize = new ResizeObserver(scheduleAnnotate)
         navResize.observe(nav)
       }
     }
@@ -657,37 +787,54 @@ nav > button[data-sm-nested]{padding-left:30px}
       clearTimeout(saveTimer)
       saveTimer = setTimeout(() => {
         saveTimer = undefined
-        void save()
+        save()
       }, 250)
     }
 
-    async function save() {
-      const config = store.get().config
+    function save(run = runtime.current) {
+      if (!run?.dirty) return
+      const { revision } = run
+      const body = JSON.stringify(store.get().config)
+      run.dirty = false
       store.set({ saving: true, error: null })
-      try {
+      const write = saveQueue.then(async () => {
         const response = await fetch(route(CONFIG_ROUTE), {
-          method: 'PUT',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(config),
+          method: 'PUT', headers: { 'content-type': 'application/json' }, body,
         })
         if (!response.ok) throw new Error(`HTTP ${response.status}`)
-        const saved = await response.json()
-        store.set({ saving: false, config: normalizeConfig(saved) })
-      } catch (error) {
-        store.set({ saving: false, error: String(error?.message ?? error) })
-      }
+      })
+      saveQueue = write.catch(() => {})
+      void write.then(
+        () => {
+          if (runtime.current === run && run.revision === revision) store.set({ saving: false })
+        },
+        (error) => {
+          if (runtime.current !== run || run.revision !== revision) return
+          run.dirty = true
+          store.set({ saving: false, error: String(error?.message ?? error) })
+        },
+      )
     }
 
-    async function load() {
+    async function load(run) {
+      if (!run || run.loading || store.get().loaded) return
+      run.loading = true
+      store.set({ error: null })
       try {
+        await saveQueue
+        if (runtime.current !== run) return
         const response = await fetch(route(CONFIG_ROUTE), { headers: { accept: 'application/json' } })
         if (!response.ok) throw new Error(`HTTP ${response.status}`)
-        store.set({ config: normalizeConfig(await response.json()) })
-        if (runtime.ctx !== undefined) syncFolders(runtime.ctx)
+        const config = normalizeConfig(await response.json())
+        if (runtime.current !== run) return
+        store.set({ config, loaded: true })
+        syncFolders(run.ctx)
+        applyOrder(run.ctx)
         applyVisibility()
-        if (runtime.ctx !== undefined) applyOrder(runtime.ctx)
       } catch (error) {
-        store.set({ error: String(error?.message ?? error) })
+        if (runtime.current === run) store.set({ error: String(error?.message ?? error) })
+      } finally {
+        run.loading = false
       }
     }
 
@@ -697,16 +844,19 @@ nav > button[data-sm-nested]{padding-left:30px}
 
     /** Apply a config edit, then rebuild rows, re-order, reconcile visibility and save. */
     function commit(mutate) {
-      const next = normalizeConfig(store.get().config)
+      const run = runtime.current
+      const { config, loaded } = store.get()
+      if (!run || !loaded) return
+      const next = normalizeConfig(config)
       mutate(next)
-      store.set({ config: normalizeConfig(next) })
-      if (runtime.ctx !== undefined) {
-        syncFolders(runtime.ctx)
-        applyOrder(runtime.ctx)
-        // Folder row labels are resolved when the sidebar rebuilds its list, so
-        // a rename needs one more registry sync even when no order changed.
-        if (store.get().config.groups.length > 0) forceSync(runtime.ctx)
-      }
+      const normalized = normalizeConfig(next)
+      if (JSON.stringify(config) === JSON.stringify(normalized)) return
+      run.revision++
+      run.dirty = true
+      store.set({ config: normalized, error: null })
+      syncFolders(run.ctx)
+      const oldNames = new Map(config.groups.map(({ id, name }) => [id, name]))
+      applyOrder(run.ctx, normalized.groups.some(({ id, name }) => oldNames.has(id) && oldNames.get(id) !== name))
       applyVisibility()
       scheduleAnnotate()
       scheduleSave()
@@ -724,6 +874,7 @@ nav > button[data-sm-nested]{padding-left:30px}
     function showAll() {
       commit((config) => {
         config.hidden = []
+        config.collapsed = []
       })
     }
 
@@ -751,8 +902,9 @@ nav > button[data-sm-nested]{padding-left:30px}
       reconciling = true
       try {
         const wanted = new Set(store.get().config.groups.map((group) => group.id))
+        const live = new Set(ctx.slots.entriesOfSlot('sidebar.panellist').map(({ options }) => options.id))
         for (const [groupId, off] of [...folderRows]) {
-          if (wanted.has(groupId)) continue
+          if (wanted.has(groupId) && live.has(folderIdOf(groupId))) continue
           folderRows.delete(groupId)
           try {
             off()
@@ -763,10 +915,10 @@ nav > button[data-sm-nested]{padding-left:30px}
         for (const groupId of wanted) {
           if (folderRows.has(groupId)) continue
           try {
-            const off = ctx.slots.register(
+            const off = ctx.slots.inject('sidebar.panellist', () => ctx.slots.register(
               { name: 'sidebar.panellist', id: folderIdOf(groupId), label: () => folderName(groupId), order: 0 },
               () => h(FolderGlyph, { groupId }),
-            )
+            ))
             folderRows.set(groupId, off)
           } catch (error) {
             console.error('[sidebar-manager] group row failed', error)
@@ -808,13 +960,20 @@ nav > button[data-sm-nested]{padding-left:30px}
       return h(
         React.Fragment,
         null,
-        h('span', { className: 'sm-folder-hit', 'aria-hidden': 'true', onClick: toggle }),
+        h('span', { className: 'sm-folder-hit', 'data-sm-folder-id': groupId, 'aria-hidden': 'true', onClick: toggle }),
         h(
           'span',
-          { className: 'sm-chevron', 'data-open': open ? 'true' : 'false', 'aria-hidden': 'true' },
-          h(Chevron, { open }),
+          { className: 'sm-chevron-slot', 'aria-hidden': 'true' },
+          h('span', { className: 'sm-chevron', 'data-open': open ? 'true' : 'false' }, h(Chevron, { open })),
         ),
       )
+    }
+
+    /** Keep saved preferences for panels temporarily absent from the registry. */
+    function mergeOrder(previous, visible) {
+      const active = new Set(visible)
+      let index = 0
+      return previous.map((id) => active.has(id) ? visible[index++] : id).concat(visible.slice(index))
     }
 
     /** Place `id` in `section` and move it to the section's end. */
@@ -834,7 +993,7 @@ nav > button[data-sm-nested]{padding-left:30px}
         }
       }
       ids.splice(insertAt, 0, id)
-      next.order = ids
+      next.order = mergeOrder(next.order, ids)
     }
 
     /** Move a row to another section from the row's picker. */
@@ -857,7 +1016,7 @@ nav > button[data-sm-nested]{padding-left:30px}
       ids.splice(from, 1)
       ids.splice(to, 0, id)
       commit((next) => {
-        next.order = ids
+        next.order = mergeOrder(next.order, ids)
         if (target.section !== flat[from].section) {
           if (target.section === UNGROUPED) delete next.placement[id]
           else next.placement[id] = target.section
@@ -906,18 +1065,22 @@ nav > button[data-sm-nested]{padding-left:30px}
     // ---------------------------------------------------------------------
 
     function openManager() {
-      const ctx = runtime.ctx
-      store.set({ open: true, panels: ctx !== undefined ? readPanels(ctx) : store.get().panels, error: null })
+      const run = runtime.current
+      if (!run) return
+      store.set({ open: true, panels: readPanels(run.ctx) })
+      if (!store.get().loaded && store.get().error) void load(run)
       scheduleAnnotate()
     }
 
     function closeManager() {
-      if (saveTimer !== undefined) {
-        clearTimeout(saveTimer)
-        saveTimer = undefined
-        void save()
-      }
+      clearTimeout(saveTimer)
+      saveTimer = undefined
+      save()
       store.set({ open: false })
+    }
+
+    function resetLayout() {
+      if (window.confirm(copy().confirmReset)) commit((config) => Object.assign(config, defaultConfig()))
     }
 
     function IconButton({ label, onClick, disabled, children }) {
@@ -964,7 +1127,12 @@ nav > button[data-sm-nested]{padding-left:30px}
     function PanelRow({ row, sections, first, last, t }) {
       return h(
         'div',
-        { className: 'sm-row', 'data-sm-panel': row.id, 'data-sm-visible': row.hidden ? 'false' : 'true' },
+        {
+          className: 'sm-row',
+          'data-sm-panel': row.id,
+          'data-sm-visible': row.hidden ? 'false' : 'true',
+          'data-sm-folded': row.folded ? 'true' : undefined,
+        },
         h('span', { className: 'sm-label', title: row.label }, row.label),
         h(
           'select',
@@ -1011,13 +1179,11 @@ nav > button[data-sm-nested]{padding-left:30px}
       const sections = buildModel(state.panels, state.config)
       const total = sections.reduce((sum, block) => sum + block.rows.length, 0)
       const shown = sections.reduce((sum, block) => sum + block.rows.filter((row) => !row.hidden).length, 0)
-      const hint = state.error
-        ? t.savedError(state.error)
-        : state.saving
-          ? t.saving
-          : state.liveAtBoot
-            ? t.hint
-            : t.hintStale
+      let hint
+      if (state.error) hint = state.loaded ? t.savedError(state.error) : t.loadError(state.error)
+      else if (!state.loaded) hint = t.loading
+      else if (state.saving) hint = t.saving
+      else hint = state.liveAtBoot ? t.hint : t.hintStale
 
       return h(
         'div',
@@ -1045,8 +1211,10 @@ nav > button[data-sm-nested]{padding-left:30px}
           h(
             'div',
             { className: 'sm-list' },
-            total === 0
-              ? h('div', { className: 'sm-empty' }, t.empty)
+            !state.loaded
+              ? null
+              : total === 0
+                ? h('div', { className: 'sm-empty' }, t.empty)
               : sections.map((block, index) => {
                   const rows = block.rows
                   return h(
@@ -1065,15 +1233,26 @@ nav > button[data-sm-nested]{padding-left:30px}
                     ),
                   )
                 }),
-            total === 0
-              ? null
-              : h('button', { type: 'button', className: 'sm-add', onClick: addGroup }, `＋ ${t.newGroup}`),
+            state.loaded && total > 0
+              ? h('button', { type: 'button', className: 'sm-add', onClick: addGroup }, `＋ ${t.newGroup}`)
+              : null,
           ),
           h(
             'footer',
             { className: 'sm-foot' },
-            h('button', { type: 'button', className: 'sm-btn', onClick: showAll, disabled: state.config.hidden.length === 0 }, t.showAll),
-            h('span', { className: 'sm-status' }, hint),
+            state.loaded ? h('button', {
+              type: 'button', className: 'sm-btn', onClick: showAll,
+              disabled: state.config.hidden.length === 0 && state.config.collapsed.length === 0,
+            }, t.showAll) : null,
+            state.loaded ? h('button', {
+              type: 'button', className: 'sm-btn', onClick: resetLayout,
+              disabled: JSON.stringify(state.config) === JSON.stringify(defaultConfig()),
+            }, t.reset) : null,
+            state.error ? h('button', {
+              type: 'button', className: 'sm-btn',
+              onClick: () => state.loaded ? save() : void load(runtime.current),
+            }, t.retry) : null,
+            h('span', { className: 'sm-status', role: 'status', title: hint }, hint),
             h('button', { type: 'button', className: 'sm-btn sm-primary', onClick: closeManager }, t.done),
           ),
         ),
@@ -1091,9 +1270,10 @@ nav > button[data-sm-nested]{padding-left:30px}
     function MenuRow({ onDismiss, onPinnedChange }) {
       React.useEffect(() => {
         if (typeof onPinnedChange !== 'function') return
-        store.set({ rowPins: onPinnedChange })
-        if (typeof setPinned !== 'function') {
+        const run = runtime.current
+        if (run && typeof setPinned !== 'function') {
           setPinned = onPinnedChange
+          store.set({ liveAtBoot: true })
           applyVisibility()
         }
       }, [onPinnedChange])
@@ -1115,16 +1295,16 @@ nav > button[data-sm-nested]{padding-left:30px}
     // plugin
     // ---------------------------------------------------------------------
 
-    const runtime = { ctx: undefined }
+    const runtime = { current: undefined }
 
     function register(ctx, slot, options, component) {
       try {
-        ctx.slots.inject(slot, () => ctx.slots.register(options, component))
+        return ctx.slots.inject(slot, () => ctx.slots.register(options, component))
       } catch {
         // An option a different slot build rejects: retry with the minimum.
         const minimal = { name: slot, id: options.id }
         try {
-          ctx.slots.inject(slot, () => ctx.slots.register(minimal, component))
+          return ctx.slots.inject(slot, () => ctx.slots.register(minimal, component))
         } catch (error) {
           console.error('[sidebar-manager] registration failed for', slot, error)
         }
@@ -1134,84 +1314,106 @@ nav > button[data-sm-nested]{padding-left:30px}
     return {
       inject: ['slots'],
       apply(ctx) {
-        runtime.ctx = ctx
-        installStyles()
+        const run = { ctx, revision: 0, dirty: false, loading: false }
+        runtime.current = run
+        const removeStyles = installStyles()
+        store.set({ open: false, panels: [], config: defaultConfig(), loaded: false, liveAtBoot: false, saving: false, error: null })
 
-        /**
-         * Find the pin setter as soon as the sidebar publishes it. The sidebar's
-         * slot entry may register after this plugin, so every later slot event
-         * retries; frame-delayed retries cover a sidebar that mounts without
-         * changing the panel list.
-         */
-        const ensurePins = () => {
-          if (typeof setPinned === 'function') return true
-          const found = resolvePinSetter(ctx)
-          if (found === undefined) return false
-          setPinned = found
-          store.set({ liveAtBoot: true })
-          applyVisibility()
-          return true
-        }
-
-        if (!ensurePins()) {
-          let attempts = 0
-          const retry = () => {
-            if (ensurePins() || ++attempts >= 30) return
-            if (typeof requestAnimationFrame === 'function') requestAnimationFrame(retry)
-            else setTimeout(retry, 50)
+        let pinRetry
+        let stopFollowingPins
+        let pinAttempts = 0
+        const bindSidebar = () => {
+          if (runtime.current !== run) return
+          const sidebar = resolveSidebar(ctx)
+          if (sidebar) {
+            setPinned = sidebar.setPinned
+            stopFollowingPins = followPins(sidebar.hooks?.entryPins)
           }
-          if (typeof requestAnimationFrame === 'function') requestAnimationFrame(retry)
-          else setTimeout(retry, 50)
+          const bound = typeof setPinned === 'function'
+          store.set({ liveAtBoot: bound })
+          if (!bound && ++pinAttempts < 30) pinRetry = setTimeout(bindSidebar, 50)
+          applyVisibility()
+          scheduleAnnotate()
+        }
+        const sidebarChanged = () => {
+          clearTimeout(pinRetry)
+          stopFollowingPins?.()
+          stopFollowingPins = undefined
+          pinAttempts = 0
+          setPinned = undefined
+          if (store.get().loaded) syncFolders(ctx)
+          bindSidebar()
         }
 
-        ctx.effect(
-          () =>
-            ctx.slots.subscribe('sidebar.panellist', () => {
-              if (syncing) return
-              store.set({ panels: readPanels(ctx) })
-              ensurePins()
-              applyVisibility()
-              applyOrder(ctx)
-              watchNav()
-            }),
-          'sidebar-manager: panel entries',
-        )
+        ctx.effect(() => ctx.slots.subscribe('sidebar.panellist', () => {
+          if (syncing || reconciling || runtime.current !== run) return
+          store.set({ panels: readPanels(ctx) })
+          if (store.get().loaded) syncFolders(ctx)
+          applyVisibility()
+          applyOrder(ctx)
+          scheduleAnnotate()
+        }), 'sidebar-manager: panel entries')
+        ctx.effect(() => ctx.slots.subscribe('sidebar', sidebarChanged), 'sidebar-manager: sidebar entry')
 
-        ctx.effect(
-          () =>
-            ctx.slots.subscribe('sidebar', () => {
-              ensurePins()
-              applyOrder(ctx)
-              watchNav()
-            }),
-          'sidebar-manager: sidebar entry',
-        )
-
-        register(ctx, 'sidebar.footer.action', { name: 'sidebar.footer.action', id: 'sidebar-manager-mount' }, ManagerMount)
-        register(ctx, 'sidebar.panellist.actions', { name: 'sidebar.panellist.actions', id: 'sidebar-manager', order: -10 }, MenuRow)
-
+        const offMount = register(ctx, 'sidebar.footer.action', { name: 'sidebar.footer.action', id: 'sidebar-manager-mount' }, ManagerMount)
+        const offMenu = register(ctx, 'sidebar.panellist.actions', { name: 'sidebar.panellist.actions', id: 'sidebar-manager', order: -10 }, MenuRow)
         const onFolderKey = (event) => {
-          if (event.key !== 'Enter' && event.key !== ' ') return
-          const target = event.target
-          if (!(target instanceof Element)) return
-          const button = target.closest('nav > button[data-sm-folder]')
-          if (button === null) return
-          const groupId = button.getAttribute('data-sm-group')
+          if ((event.key !== 'Enter' && event.key !== ' ') || !(event.target instanceof Element)) return
+          const row = event.target.closest('[data-sm-folder]')
+          if (row === null || !watchedNav?.contains(row)) return
+          const groupId = row.getAttribute('data-sm-group')
           if (groupId === null) return
           event.preventDefault()
           event.stopPropagation()
-          toggleCollapsed(groupId)
+          if (!event.repeat) toggleCollapsed(groupId)
         }
         document.addEventListener('keydown', onFolderKey, true)
-        ctx.effect(() => () => document.removeEventListener('keydown', onFolderKey, true), 'sidebar-manager: folder keys')
+        const shellObserver = typeof MutationObserver === 'function' ? new MutationObserver((records) => {
+          if (!watchedNav?.isConnected || records.some(({ addedNodes }) =>
+            [...addedNodes].some((node) => node instanceof Element && (node.tagName === 'NAV' || node.querySelector('nav'))))) {
+            scheduleAnnotate()
+          }
+        }) : undefined
+        shellObserver?.observe(document.body, { childList: true, subtree: true })
+
+        ctx.effect(() => () => {
+          if (runtime.current !== run) return
+          clearTimeout(saveTimer)
+          clearTimeout(pinRetry)
+          stopFollowingPins?.()
+          saveTimer = undefined
+          save(run)
+          runtime.current = undefined
+          if (annotateFrame !== undefined) {
+            if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(annotateFrame)
+            else clearTimeout(annotateFrame)
+            annotateFrame = undefined
+          }
+          document.removeEventListener('keydown', onFolderKey, true)
+          shellObserver?.disconnect()
+          watchNav(null)
+          clearMarks()
+          if (typeof setPinned === 'function') {
+            for (const { id } of store.get().panels) {
+              if (!store.get().config.hidden.includes(id)) continue
+              try { setPinned(id, true) } catch { /* sidebar is already gone */ }
+            }
+          }
+          for (const off of folderRows.values()) off()
+          folderRows.clear()
+          let changed = false
+          for (const [options, managed] of managedOrders) changed = restoreOrder(options, managed) || changed
+          managedOrders.clear()
+          if (changed) forceSync(ctx)
+          offMenu?.()
+          offMount?.()
+          removeStyles?.()
+          setPinned = undefined
+        }, 'sidebar-manager: cleanup')
 
         store.set({ panels: readPanels(ctx) })
-        syncFolders(ctx)
-        applyOrder(ctx)
-        applyVisibility()
-        watchNav()
-        scheduleAnnotate()
-        void load()
+        bindSidebar()
+        void load(run)
       },
     }
   },
