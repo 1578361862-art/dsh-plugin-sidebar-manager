@@ -84,40 +84,72 @@ window.__ModuleLoader__.load({
 
     const CSS = `
 .sm-overlay{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:var(--dsw-alias-bg-mask-1,rgba(0,0,0,.28));-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
-.sm-card{display:flex;flex-direction:column;width:min(520px,calc(100vw - 32px));max-height:min(78vh,680px);border-radius:14px;border:1px solid var(--dsw-alias-border-l2,rgba(0,0,0,.12));background:var(--dsw-alias-bg-layer-2,#fff);color:var(--dsw-alias-label-primary,#111);box-shadow:0 24px 64px rgba(0,0,0,.22);overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.5}
-.sm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 16px 12px}
+.sm-card{display:flex;flex-direction:column;width:min(560px,calc(100vw - 32px));max-height:min(82vh,720px);border-radius:16px;border:1px solid var(--dsw-alias-border-l2,rgba(0,0,0,.12));background:var(--dsw-alias-bg-layer-2,#fff);color:var(--dsw-alias-label-primary,#111);box-shadow:0 24px 64px rgba(0,0,0,.22);overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.5}
+.sm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 16px 10px}
 .sm-title{font-size:15px;font-weight:600;letter-spacing:.01em}
 .sm-sub{margin-top:2px;font-size:12px;color:var(--dsw-alias-label-secondary,#6b6b6b)}
 .sm-close{flex:none;width:26px;height:26px;border:none;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary,#6b6b6b);font-size:18px;line-height:1;cursor:pointer}
 .sm-close:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06))}
-.sm-list{flex:1;min-height:0;overflow:auto;padding:2px 8px 10px}
-.sm-sec{display:flex;align-items:center;gap:4px;padding:16px 6px 2px}
-.sm-sec-name{flex:1;min-width:0;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dsw-alias-label-tertiary,#8a8a8a);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sm-sec-input{flex:1;min-width:0;border:none;background:transparent;color:var(--dsw-alias-label-secondary,#6b6b6b);font:inherit;font-size:12px;font-weight:600;letter-spacing:.01em;padding:3px 4px;border-radius:6px;outline:none}
-.sm-sec-input:focus{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06));color:var(--dsw-alias-label-primary,#111)}
-.sm-row{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:10px}
-.sm-row:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.045))}
+.sm-list{flex:1;min-height:0;overflow:auto;padding:2px 12px 12px}
+.sm-block{position:relative;margin-top:10px;border:1px solid transparent;border-radius:12px}
+.sm-block[data-sm-kind="group"]{border-color:var(--dsw-alias-border-l1,rgba(127,127,127,.16));background:var(--dsw-alias-bg-layer-1,rgba(127,127,127,.05));overflow:hidden}
+.sm-block[data-sm-kind="ungrouped"]{margin-top:16px}
+.sm-sec{display:grid;grid-template-columns:minmax(0,1fr) 100px 28px 28px 36px;align-items:center;gap:2px;padding:5px 6px;border-bottom:1px solid transparent}
+.sm-block[data-sm-kind="group"]>.sm-sec{border-bottom-color:var(--dsw-alias-border-l1,rgba(127,127,127,.12))}
+.sm-sec-lead{display:flex;align-items:center;gap:6px;min-width:0}
+.sm-sec-name{flex:1;min-width:0;font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary,#6b6b6b);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sm-block[data-sm-kind="ungrouped"] .sm-sec-name{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--dsw-alias-label-tertiary,#8a8a8a)}
+.sm-sec-input{flex:1;min-width:0;border:none;background:transparent;color:var(--dsw-alias-label-primary,#111);font:inherit;font-size:12px;font-weight:600;padding:3px 6px;border-radius:7px;outline:none}
+.sm-sec-input:hover,.sm-sec-input:focus{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.1))}
+.sm-sec-count{justify-self:end;padding-right:4px;font-size:11px;font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-tertiary,#8a8a8a)}
+.sm-sec-dot{flex:none;width:16px;height:16px;display:inline-block}
+.sm-sec-gap{display:block;width:36px}
+.sm-row{display:grid;grid-template-columns:minmax(0,1fr) 100px 28px 28px 36px;align-items:center;gap:2px;padding:3px 6px;border-radius:9px;transition:background .12s ease}
+.sm-row[data-sm-member="true"]{padding-left:20px}
+.sm-row:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.1))}
 .sm-row[data-sm-visible="false"] .sm-label{color:var(--dsw-alias-label-tertiary,#8a8a8a)}
-.sm-row[data-sm-folded="true"]{opacity:.55}
-.sm-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sm-select{flex:none;height:26px;max-width:118px;border-radius:7px;border:1px solid var(--dsw-alias-border-l2,rgba(0,0,0,.12));background:var(--dsw-alias-bg-layer-2,#fff);color:inherit;font:inherit;font-size:12px;padding:0 4px}
-.sm-icon{flex:none;width:24px;height:24px;border:none;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,#6b6b6b);cursor:pointer;font-size:12px;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0}
-.sm-icon:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.08))}
-.sm-icon:disabled{opacity:.28;cursor:default}
-.sm-switch{flex:none;position:relative;width:34px;height:20px;border-radius:999px;border:none;padding:0;cursor:pointer;background:var(--dsw-alias-border-l3,rgba(0,0,0,.22));transition:background .15s ease}
+.sm-row[data-sm-flash="true"]{animation:sm-flash .5s ease-out}
+.sm-label{min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sm-select{width:100px;max-width:100px;height:26px;border-radius:7px;border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.2));background:transparent;color:var(--dsw-alias-label-secondary,#6b6b6b);font:inherit;font-size:12px;padding:0 4px;cursor:pointer}
+.sm-select:hover{background:var(--dsw-alias-bg-layer-2,#fff);color:var(--dsw-alias-label-primary,#111)}
+.sm-icon{flex:none;width:28px;height:28px;border:none;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary,#6b6b6b);cursor:pointer;font-size:12px;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.sm-icon:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.14));color:var(--dsw-alias-label-primary,#111)}
+.sm-icon:disabled{opacity:.25;cursor:default}
+.sm-icon.sm-wide{width:36px}
+.sm-icon.sm-danger:hover:not(:disabled){color:var(--dsw-alias-label-danger,#c0392b);background:transparent}
+.sm-switch{flex:none;position:relative;justify-self:end;width:34px;height:20px;border-radius:999px;border:none;padding:0;cursor:pointer;background:var(--dsw-alias-border-l3,rgba(127,127,127,.35));transition:background .15s ease}
 .sm-switch[aria-checked="true"]{background:var(--dsw-alias-state-business-primary,#4d6bfe)}
 .sm-knob{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .15s ease}
 .sm-switch[aria-checked="true"] .sm-knob{transform:translateX(14px)}
-.sm-add{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;box-sizing:border-box;margin-top:12px;height:34px;border-radius:10px;border:1px dashed var(--dsw-alias-border-l2,rgba(0,0,0,.18));background:transparent;color:var(--dsw-alias-label-secondary,#6b6b6b);font:inherit;font-size:13px;cursor:pointer}
-.sm-add:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.045))}
-.sm-empty{padding:24px 8px;text-align:center;color:var(--dsw-alias-label-secondary,#6b6b6b)}
-.sm-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px 14px;border-top:1px solid var(--dsw-alias-border-l1,rgba(0,0,0,.06))}
-.sm-status{flex:1;min-width:70px;font-size:12px;color:var(--dsw-alias-label-secondary,#6b6b6b);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sm-btn{height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2,rgba(0,0,0,.12));background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
-.sm-btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05))}
-.sm-btn:disabled{opacity:.45;cursor:default}
+.sm-add{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;box-sizing:border-box;margin-top:12px;height:34px;border-radius:10px;border:1px dashed var(--dsw-alias-border-l2,rgba(127,127,127,.3));background:transparent;color:var(--dsw-alias-label-secondary,#6b6b6b);font:inherit;font-size:13px;cursor:pointer}
+.sm-add:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08));color:var(--dsw-alias-label-primary,#111)}
+.sm-block-empty{padding:8px 10px 10px 20px;font-size:12px;color:var(--dsw-alias-label-tertiary,#8a8a8a)}
+.sm-empty{padding:28px 8px;text-align:center;font-size:13px;color:var(--dsw-alias-label-secondary,#6b6b6b)}
+.sm-alert{display:flex;align-items:center;gap:10px;margin:12px 2px 2px;padding:10px 12px;border-radius:10px;border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.18));background:var(--dsw-alias-bg-layer-1,rgba(127,127,127,.06));font-size:12px;color:var(--dsw-alias-label-secondary,#6b6b6b)}
+.sm-alert-text{flex:1;min-width:0}
+.sm-skeleton{height:34px;margin:8px 2px;border-radius:9px;background:linear-gradient(90deg,rgba(127,127,127,.08),rgba(127,127,127,.18),rgba(127,127,127,.08));background-size:200% 100%;animation:sm-shimmer 1.4s linear infinite}
+.sm-foot{display:flex;align-items:center;gap:8px;padding:10px 16px 12px;border-top:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.16))}
+.sm-foot-actions{display:flex;gap:8px}
+.sm-status{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dsw-alias-label-secondary,#6b6b6b)}
+.sm-status-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sm-dot{flex:none;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.4}
+.sm-status[data-state="saving"] .sm-dot{opacity:1;background:var(--dsw-alias-state-business-primary,#4d6bfe);animation:sm-pulse 1s ease-in-out infinite}
+.sm-status[data-state="saved"] .sm-dot{opacity:1;background:var(--dsw-alias-state-success,#2f9e44)}
+.sm-status[data-state="error"]{color:var(--dsw-alias-label-danger,#c0392b)}
+.sm-status[data-state="error"] .sm-dot{opacity:1}
+.sm-link{border:none;background:transparent;color:inherit;font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;padding:0 2px}
+.sm-btn{height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.28));background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.sm-btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.1))}
+.sm-btn:disabled{opacity:.4;cursor:default}
+.sm-btn-sm{height:26px;padding:0 10px;font-size:12px;border-radius:7px}
 .sm-primary{border-color:transparent;background:var(--dsw-alias-button-primary-fill,#1f1f1f);color:var(--dsw-alias-label-primary-inverted,#fff)}
 .sm-primary:hover:not(:disabled){background:var(--dsw-alias-button-primary-hover,#333)}
+.sm-icon:focus-visible,.sm-btn:focus-visible,.sm-select:focus-visible,.sm-switch:focus-visible,.sm-close:focus-visible,.sm-add:focus-visible,.sm-link:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,#4d6bfe);outline-offset:2px}
+@keyframes sm-flash{from{background:rgba(77,107,254,.16)}to{background:transparent}}
+@keyframes sm-pulse{50%{opacity:.35}}
+@keyframes sm-shimmer{to{background-position:-200% 0}}
+@media (max-width:520px){.sm-card{width:min(500px,calc(100vw - 20px))}.sm-head{padding:14px 14px 10px}.sm-list{padding:2px 8px 10px}.sm-foot{padding:8px 12px 10px;gap:6px}.sm-foot-actions{gap:6px}}
+@media (prefers-reduced-motion:reduce){.sm-row{transition:none}.sm-row[data-sm-flash="true"]{animation:none}.sm-status[data-state="saving"] .sm-dot{animation:none}.sm-skeleton{animation:none}}
 /* Folder rows: one per group, drawn as a native row whose glyph toggles it.
    The shell wraps every row in an entry div, so the marks land on that wrapper
    (a direct child of nav) and the hit layer owns the row's click. */
@@ -183,6 +215,9 @@ nav > [data-sm-folder] > button + button{display:none}
         reset: 'Reset layout',
         confirmReset: 'Restore the default sidebar layout? This removes custom groups and order.',
         savedError: (error) => `Save failed: ${error}`,
+        saved: "Saved",
+        emptyGroup: "Empty group — move a panel in",
+        rowCount: (count) => count + " rows",
         hint: 'Hides rows only — plugins stay loaded',
         hintStale: 'Visibility controls are waiting for the sidebar',
         moveUp: 'Move up',
@@ -215,6 +250,9 @@ nav > [data-sm-folder] > button + button{display:none}
         reset: '恢复默认布局',
         confirmReset: '恢复默认侧栏布局？这会移除自定义分组和排序。',
         savedError: (error) => `保存失败：${error}`,
+        saved: "已保存",
+        emptyGroup: "空分组：把面板移进来",
+        rowCount: (count) => count + " 项",
         hint: '只隐藏侧栏的行，不卸载插件',
         hintStale: '等待侧栏挂载后应用显隐设置',
         moveUp: '上移',
@@ -415,6 +453,8 @@ nav > [data-sm-folder] > button + button{display:none}
       saving: false,
       loaded: false,
       error: null,
+      savedAt: null,
+      flash: null,
     })
 
     let setPinned
@@ -806,12 +846,16 @@ nav > [data-sm-folder] > button + button{display:none}
       saveQueue = write.catch(() => {})
       void write.then(
         () => {
-          if (runtime.current === run && run.revision === revision) store.set({ saving: false })
+          if (runtime.current === run && run.revision === revision) {
+            store.set({ saving: false, savedAt: Date.now() })
+            clearTimeout(savedTimer)
+            savedTimer = setTimeout(() => store.set({ savedAt: null }), 2600)
+          }
         },
         (error) => {
           if (runtime.current !== run || run.revision !== revision) return
           run.dirty = true
-          store.set({ saving: false, error: String(error?.message ?? error) })
+          store.set({ saving: false, error: String(error?.message ?? error), savedAt: null })
         },
       )
     }
@@ -853,7 +897,7 @@ nav > [data-sm-folder] > button + button{display:none}
       if (JSON.stringify(config) === JSON.stringify(normalized)) return
       run.revision++
       run.dirty = true
-      store.set({ config: normalized, error: null })
+      store.set({ config: normalized, error: null, savedAt: null })
       syncFolders(run.ctx)
       const oldNames = new Map(config.groups.map(({ id, name }) => [id, name]))
       applyOrder(run.ctx, normalized.groups.some(({ id, name }) => oldNames.has(id) && oldNames.get(id) !== name))
@@ -999,11 +1043,62 @@ nav > [data-sm-folder] > button + button{display:none}
     /** Move a row to another section from the row's picker. */
     function moveToGroup(id, section) {
       if (id === FIXED_PANEL) return
+      const finishMove = beginMove(id)
       commit((next) => place(next, id, section))
+      finishMove()
+    }
+
+    let listEl
+    let flashTimer
+    let savedTimer
+
+    /** Measure every row before a reorder so the change can be animated. */
+    function snapshotRows() {
+      const snapshot = new Map()
+      if (!listEl || typeof listEl.querySelectorAll !== "function") return snapshot
+      for (const element of listEl.querySelectorAll("[data-sm-shot]")) {
+        const rect = typeof element.getBoundingClientRect === "function" ? element.getBoundingClientRect() : null
+        if (rect) snapshot.set(element.getAttribute("data-sm-shot"), rect.top)
+      }
+      return snapshot
+    }
+
+    /** Slide rows from their previous offsets to the new ones; reduced motion skips it. */
+    function playMove(snapshot) {
+      if (snapshot.size === 0 || !listEl || typeof listEl.querySelectorAll !== "function") return
+      if (typeof window !== "undefined" && typeof window.matchMedia === "function"
+        && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+      for (const element of listEl.querySelectorAll("[data-sm-shot]")) {
+        const key = element.getAttribute("data-sm-shot")
+        if (!snapshot.has(key) || typeof element.animate !== "function") continue
+        const rect = typeof element.getBoundingClientRect === "function" ? element.getBoundingClientRect() : null
+        if (!rect) continue
+        const offset = snapshot.get(key) - rect.top
+        if (Math.abs(offset) < 1) continue
+        element.animate(
+          [{ transform: "translateY(" + offset + "px)" }, { transform: "translateY(0)" }],
+          { duration: 180, easing: "cubic-bezier(.2,0,0,1)" },
+        )
+      }
+    }
+
+    /** Snapshot, then return the finishing half: flash the moved row and animate the rest. */
+    function beginMove(id) {
+      const snapshot = snapshotRows()
+      return () => {
+        if (id) {
+          store.set({ flash: id })
+          clearTimeout(flashTimer)
+          flashTimer = setTimeout(() => store.set({ flash: null }), 520)
+        }
+        if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => playMove(snapshot))
+        else playMove(snapshot)
+      }
     }
 
     /** Move one row by one position, crossing into the neighbour's section when it must. */
     function moveRow(id, delta) {
+      const finishMove = beginMove(id)
       const config = normalizeConfig(store.get().config)
       const flat = buildModel(store.get().panels, config).flatMap((block) =>
         block.rows.map((row) => ({ id: row.id, section: block.id })),
@@ -1022,9 +1117,11 @@ nav > [data-sm-folder] > button + button{display:none}
           else next.placement[id] = target.section
         }
       })
+      finishMove()
     }
 
     function moveSection(id, delta) {
+      const finishMove = beginMove(null)
       commit((next) => {
         const at = next.sections.indexOf(id)
         const to = at + delta
@@ -1032,6 +1129,7 @@ nav > [data-sm-folder] > button + button{display:none}
         next.sections.splice(at, 1)
         next.sections.splice(to, 0, id)
       })
+      finishMove()
     }
 
     function renameGroup(id, name) {
@@ -1083,14 +1181,17 @@ nav > [data-sm-folder] > button + button{display:none}
       if (window.confirm(copy().confirmReset)) commit((config) => Object.assign(config, defaultConfig()))
     }
 
-    function IconButton({ label, onClick, disabled, children }) {
-      return h('button', { type: 'button', className: 'sm-icon', 'aria-label': label, title: label, onClick, disabled }, children)
+    function IconButton({ label, onClick, disabled, children, className, wide }) {
+      const classes = ['sm-icon', wide ? 'sm-wide' : '', className ?? ''].filter(Boolean).join(' ')
+      return h('button', {
+        type: 'button', className: classes, 'aria-label': label, title: label, onClick, disabled,
+      }, children)
     }
 
-    function SectionHeader({ block, index, total, t }) {
-      return h(
+    function SectionHeader({ block, index, total, t, count }) {
+      const lead = h(
         'div',
-        { className: 'sm-sec' },
+        { className: 'sm-sec-lead' },
         block.kind === 'group'
           ? h(
               'button',
@@ -1104,7 +1205,7 @@ nav > [data-sm-folder] > button + button{display:none}
               },
               h(Chevron, { open: !block.collapsed, size: 12 }),
             )
-          : null,
+          : h('span', { className: 'sm-sec-dot', 'aria-hidden': 'true' }),
         block.kind === 'group'
           ? h('input', {
               className: 'sm-sec-input',
@@ -1116,22 +1217,31 @@ nav > [data-sm-folder] > button + button{display:none}
               onChange: (event) => renameGroup(block.id, event.target.value),
             })
           : h('span', { className: 'sm-sec-name' }, t.ungrouped),
+      )
+      return h(
+        'div',
+        { className: 'sm-sec', 'data-sm-kind': block.kind, 'data-sm-shot': 'sec:' + block.id },
+        lead,
+        h('span', { className: 'sm-sec-count', title: t.rowCount(count) }, String(count)),
         h(IconButton, { label: t.moveSectionUp, disabled: index === 0, onClick: () => moveSection(block.id, -1) }, '↑'),
         h(IconButton, { label: t.moveSectionDown, disabled: index === total - 1, onClick: () => moveSection(block.id, 1) }, '↓'),
         block.kind === 'group'
-          ? h(IconButton, { label: t.deleteGroup, onClick: () => deleteGroup(block.id) }, '×')
-          : null,
+          ? h(IconButton, { label: t.deleteGroup, wide: true, className: 'sm-danger', onClick: () => deleteGroup(block.id) }, '×')
+          : h('span', { className: 'sm-sec-gap', 'aria-hidden': 'true' }),
       )
     }
 
-    function PanelRow({ row, sections, first, last, t }) {
+    function PanelRow({ row, sections, first, last, t, member, sectionId, flash }) {
       return h(
         'div',
         {
           className: 'sm-row',
           'data-sm-panel': row.id,
+          'data-sm-shot': 'row:' + row.id,
+          'data-sm-member': member ? 'true' : undefined,
           'data-sm-visible': row.hidden ? 'false' : 'true',
           'data-sm-folded': row.folded ? 'true' : undefined,
+          'data-sm-flash': flash ? 'true' : undefined,
         },
         h('span', { className: 'sm-label', title: row.label }, row.label),
         h(
@@ -1140,7 +1250,7 @@ nav > [data-sm-folder] > button + button{display:none}
             className: 'sm-select',
             'aria-label': t.groupTo,
             title: t.groupTo,
-            value: sections.find((section) => section.rows.some((candidate) => candidate.id === row.id))?.id ?? UNGROUPED,
+            value: sectionId,
             onChange: (event) => moveToGroup(row.id, event.target.value),
           },
           sections.map((section) => h('option', { key: section.id, value: section.id }, section.name)),
@@ -1163,6 +1273,7 @@ nav > [data-sm-folder] > button + button{display:none}
       )
     }
 
+    /** One block per section: a bordered card for groups, a plain block for the ungrouped tail. */
     function ManagerDialog({ state }) {
       React.useEffect(() => {
         const onKey = (event) => {
@@ -1179,11 +1290,54 @@ nav > [data-sm-folder] > button + button{display:none}
       const sections = buildModel(state.panels, state.config)
       const total = sections.reduce((sum, block) => sum + block.rows.length, 0)
       const shown = sections.reduce((sum, block) => sum + block.rows.filter((row) => !row.hidden).length, 0)
-      let hint
-      if (state.error) hint = state.loaded ? t.savedError(state.error) : t.loadError(state.error)
-      else if (!state.loaded) hint = t.loading
-      else if (state.saving) hint = t.saving
-      else hint = state.liveAtBoot ? t.hint : t.hintStale
+      const status = state.error ? 'error' : state.saving ? 'saving' : state.savedAt ? 'saved' : 'idle'
+      const statusText = state.error
+        ? (state.loaded ? t.savedError(state.error) : t.loadError(state.error))
+        : !state.loaded
+          ? t.loading
+          : state.saving
+            ? t.saving
+            : state.savedAt
+              ? t.saved
+              : state.liveAtBoot ? t.hint : t.hintStale
+
+      let body
+      if (state.error && !state.loaded) {
+        body = h(
+          'div',
+          { className: 'sm-alert', role: 'alert' },
+          h('span', { className: 'sm-alert-text' }, t.loadError(state.error)),
+          h('button', { type: 'button', className: 'sm-btn sm-btn-sm', onClick: () => void load(runtime.current) }, t.retry),
+        )
+      } else if (!state.loaded) {
+        body = h('div', null, [0, 1, 2].map((index) => h('div', { key: index, className: 'sm-skeleton', 'aria-hidden': 'true' })))
+      } else if (total === 0) {
+        body = h('div', { className: 'sm-empty' }, t.empty)
+      } else {
+        body = sections.map((block, index) => {
+          const rows = block.rows
+          return h(
+            'section',
+            { key: block.id, className: 'sm-block', 'data-sm-kind': block.kind, 'data-sm-block': block.id },
+            h(SectionHeader, { block, index, total: sections.length, t, count: rows.length }),
+            rows.length === 0
+              ? h('div', { className: 'sm-block-empty' }, t.emptyGroup)
+              : rows.map((row, rowIndex) =>
+                  h(PanelRow, {
+                    key: row.id,
+                    row,
+                    sections,
+                    sectionId: block.id,
+                    member: block.kind === 'group',
+                    first: rowIndex === 0 && index === 0,
+                    last: rowIndex === rows.length - 1 && index === sections.length - 1,
+                    flash: state.flash === row.id,
+                    t,
+                  }),
+                ),
+          )
+        })
+      }
 
       return h(
         'div',
@@ -1210,55 +1364,41 @@ nav > [data-sm-folder] > button + button{display:none}
           ),
           h(
             'div',
-            { className: 'sm-list' },
-            !state.loaded
-              ? null
-              : total === 0
-                ? h('div', { className: 'sm-empty' }, t.empty)
-              : sections.map((block, index) => {
-                  const rows = block.rows
-                  return h(
-                    React.Fragment,
-                    { key: block.id },
-                    h(SectionHeader, { block, index, total: sections.length, t }),
-                    rows.map((row, rowIndex) =>
-                      h(PanelRow, {
-                        key: row.id,
-                        row,
-                        sections,
-                        first: rowIndex === 0 && index === 0,
-                        last: rowIndex === rows.length - 1 && index === sections.length - 1,
-                        t,
-                      }),
-                    ),
-                  )
-                }),
+            { className: 'sm-list', ref: (node) => { listEl = node } },
+            body,
             state.loaded && total > 0
-              ? h('button', { type: 'button', className: 'sm-add', onClick: addGroup }, `＋ ${t.newGroup}`)
+              ? h('button', { type: 'button', className: 'sm-add', onClick: addGroup }, '＋ ' + t.newGroup)
               : null,
           ),
           h(
             'footer',
             { className: 'sm-foot' },
-            state.loaded ? h('button', {
-              type: 'button', className: 'sm-btn', onClick: showAll,
-              disabled: state.config.hidden.length === 0 && state.config.collapsed.length === 0,
-            }, t.showAll) : null,
-            state.loaded ? h('button', {
-              type: 'button', className: 'sm-btn', onClick: resetLayout,
-              disabled: JSON.stringify(state.config) === JSON.stringify(defaultConfig()),
-            }, t.reset) : null,
-            state.error ? h('button', {
-              type: 'button', className: 'sm-btn',
-              onClick: () => state.loaded ? save() : void load(runtime.current),
-            }, t.retry) : null,
-            h('span', { className: 'sm-status', role: 'status', title: hint }, hint),
+            h(
+              'div',
+              { className: 'sm-foot-actions' },
+              state.loaded ? h('button', {
+                type: 'button', className: 'sm-btn', onClick: showAll,
+                disabled: state.config.hidden.length === 0 && state.config.collapsed.length === 0,
+              }, t.showAll) : null,
+              state.loaded ? h('button', {
+                type: 'button', className: 'sm-btn', onClick: resetLayout,
+                disabled: JSON.stringify(state.config) === JSON.stringify(defaultConfig()),
+              }, t.reset) : null,
+            ),
+            h(
+              'div',
+              { className: 'sm-status', 'data-state': status, role: 'status', 'aria-live': 'polite', title: statusText },
+              h('span', { className: 'sm-dot', 'aria-hidden': 'true' }),
+              h('span', { className: 'sm-status-text' }, statusText),
+              state.error && state.loaded
+                ? h('button', { type: 'button', className: 'sm-link', onClick: () => save() }, t.retry)
+                : null,
+            ),
             h('button', { type: 'button', className: 'sm-btn sm-primary', onClick: closeManager }, t.done),
           ),
         ),
       )
     }
-
     /** Always-mounted seat that owns the portal, so closing the More menu keeps the dialog. */
     function ManagerMount() {
       const state = useStore()
@@ -1317,7 +1457,7 @@ nav > [data-sm-folder] > button + button{display:none}
         const run = { ctx, revision: 0, dirty: false, loading: false }
         runtime.current = run
         const removeStyles = installStyles()
-        store.set({ open: false, panels: [], config: defaultConfig(), loaded: false, liveAtBoot: false, saving: false, error: null })
+      store.set({ open: false, panels: [], config: defaultConfig(), loaded: false, liveAtBoot: false, saving: false, savedAt: null, flash: null, error: null })
 
         let pinRetry
         let stopFollowingPins
@@ -1379,6 +1519,8 @@ nav > [data-sm-folder] > button + button{display:none}
         ctx.effect(() => () => {
           if (runtime.current !== run) return
           clearTimeout(saveTimer)
+          clearTimeout(savedTimer)
+          clearTimeout(flashTimer)
           clearTimeout(pinRetry)
           stopFollowingPins?.()
           saveTimer = undefined
